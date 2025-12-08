@@ -1,5 +1,5 @@
 """
-OpenAI API client for handling GPT-4 interactions.
+OpenAI API client for handling GPT-5.1 interactions.
 Provides a generic client interface for OpenAI API calls.
 """
 
@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class OpenAIClient:
-    """Generic OpenAI client for GPT-4 interactions."""
+    """Generic OpenAI client for GPT-5.1 interactions."""
 
     def __init__(self, api_key: Optional[str] = None):
         """
@@ -57,7 +57,7 @@ class OpenAIClient:
     def generate_completion(
         self,
         messages: List[Dict[str, str]],
-        model: str = "gpt-4o",
+        model: str = "gpt-5.1",
         temperature: float = 0.7,
         max_tokens: Optional[int] = None,
         top_p: float = 1.0,
@@ -70,9 +70,9 @@ class OpenAIClient:
 
         Args:
             messages: List of message dictionaries with 'role' and 'content' keys
-            model: OpenAI model to use (default: gpt-4o)
+            model: OpenAI model to use (default: gpt-5.1)
             temperature: Sampling temperature (0-2)
-            max_tokens: Maximum tokens to generate
+            max_tokens: Maximum tokens to generate (uses max_completion_tokens for GPT-5 models)
             top_p: Nucleus sampling parameter
             frequency_penalty: Frequency penalty (-2.0 to 2.0)
             presence_penalty: Presence penalty (-2.0 to 2.0)
@@ -85,16 +85,25 @@ class OpenAIClient:
             Exception: If API call fails
         """
         try:
-            response = self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                top_p=top_p,
-                frequency_penalty=frequency_penalty,
-                presence_penalty=presence_penalty,
+            # GPT-5 models use max_completion_tokens instead of max_tokens
+            api_params = {
+                "model": model,
+                "messages": messages,
+                "temperature": temperature,
+                "top_p": top_p,
+                "frequency_penalty": frequency_penalty,
+                "presence_penalty": presence_penalty,
                 **kwargs,
-            )
+            }
+            
+            # Use appropriate token parameter based on model
+            if max_tokens is not None:
+                if model.startswith("gpt-5"):
+                    api_params["max_completion_tokens"] = max_tokens
+                else:
+                    api_params["max_tokens"] = max_tokens
+            
+            response = self.client.chat.completions.create(**api_params)
 
             return response.choices[0].message.content.strip()
 

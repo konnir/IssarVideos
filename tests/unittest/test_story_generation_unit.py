@@ -70,13 +70,13 @@ class TestOpenAIClient:
         messages = [{"role": "user", "content": "Generate a story"}]
 
         response = client.generate_completion(
-            messages, model="gpt-4", max_tokens=100, temperature=0.7
+            messages, model="gpt-5.1", max_tokens=100, temperature=0.7
         )
 
         assert response == "Short story"
         # Verify the mock was called with the right parameters
         call_args = mock_client.chat.completions.create.call_args
-        assert call_args[1]["model"] == "gpt-4"
+        assert call_args[1]["model"] == "gpt-5.1"
         assert call_args[1]["max_tokens"] == 100
         assert call_args[1]["temperature"] == 0.7
 
